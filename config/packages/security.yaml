@@ -1,66 +1,96 @@
 security:
     # https://symfony.com/doc/current/security.html#registering-the-user-hashing-passwords
     password_hashers:
-        Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
+        Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface:
+            algorithm: auto
+            cost: 13  # Augmenté pour plus de sécurité (bcrypt)
+
     # https://symfony.com/doc/current/security.html#loading-the-user-the-user-provider
     providers:
-        # used to reload user from session & other features (e.g. switch_user)
         app_user_provider:
             entity:
                 class: App\Entity\User
                 property: email
+
     firewalls:
+        dev:
+            pattern: ^/(_(profiler|wdt)|css|images|js)/
+            security: false
+
         login:
             pattern: ^/api/login
             stateless: true
+            user_checker: App\Security\UserChecker
             json_login:
                 check_path: /api/login
                 username_path: email
-                # password_path: password
+                password_path: password
                 success_handler: lexik_jwt_authentication.handler.authentication_success
                 failure_handler: lexik_jwt_authentication.handler.authentication_failure
-        
+
         api:
-            pattern:   ^/api
+            pattern: ^/api
             stateless: true
+            user_checker: App\Security\UserChecker
             jwt: ~
-        # dev:
-        #     pattern: ^/(_(profiler|wdt)|css|images|js)/
-        #     security: false
-        # main:
-        #     lazy: true
-        #     provider: app_user_provider
 
-           
+    # Configuration des rôles hiérarchiques
+    role_hierarchy:
+        ROLE_GESTIONNAIRE: [ROLE_CLIENT, ROLE_LIVREUR]
+        ROLE_CLIENT: ROLE_VISITEUR
+        ROLE_LIVREUR: ROLE_VISITEUR
 
-            # activate different ways to authenticate
-            # https://symfony.com/doc/current/security.html#the-firewall
-
-            # https://symfony.com/doc/current/security/impersonating_user.html
-            # switch_user: true
-
-    # Easy way to control access for large sections of your site
-    # Note: Only the *first* access control that matches will be used
+    # Contrôle d'accès pour les routes
     access_control:
-        # - { path: ^/admin, roles: ROLE_ADMIN }
-        # - { path: ^/profile, roles: ROLE_USER }
-        # - { path: ^/api/login, roles: PUBLIC_ACCESS }
-        # - { path: ^/api$,roles: PUBLIC_ACCESS }
-        # - { path: ^/api/register,roles: PUBLIC_ACCESS }
-        # - { path: ^/api/menu2,roles: PUBLIC_ACCESS }
-        # - { path: ^/api/burgers,roles: ROLE_GESTIONNAIRE}                                                                                               
-        # - { path: ^/api,roles: IS_AUTHENTICATED_FULLY }                                                                                               
-        
+        # Routes publiques (pas d'authentification requise)
+        - { path: ^/api/login$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/register$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/clients$, roles: PUBLIC_ACCESS, methods: [POST] }
+        - { path: ^/api/catalogue$, roles: PUBLIC_ACCESS, methods: [GET] }
+        - { path: ^/api/complement$, roles: PUBLIC_ACCESS, methods: [GET] }
+
+        # Routes pour les produits (lecture publique, écriture gestionnaire)
+        - { path: ^/api/burgers$, roles: PUBLIC_ACCESS, methods: [GET] }
+        - { path: ^/api/burgers, roles: ROLE_GESTIONNAIRE, methods: [POST, PUT, DELETE] }
+        - { path: ^/api/boissons$, roles: PUBLIC_ACCESS, methods: [GET] }
+        - { path: ^/api/boissons, roles: ROLE_GESTIONNAIRE, methods: [POST, PUT, DELETE] }
+        - { path: ^/api/frites$, roles: PUBLIC_ACCESS, methods: [GET] }
+        - { path: ^/api/frites, roles: ROLE_GESTIONNAIRE, methods: [POST, PUT, DELETE] }
+        - { path: ^/api/menus$, roles: PUBLIC_ACCESS, methods: [GET] }
+        - { path: ^/api/menus, roles: ROLE_GESTIONNAIRE, methods: [POST, PUT, DELETE] }
+        - { path: ^/api/produits$, roles: PUBLIC_ACCESS, methods: [GET] }
+        - { path: ^/api/produits, roles: ROLE_GESTIONNAIRE, methods: [POST, PUT, DELETE] }
+
+        # Routes zones (lecture publique)
+        - { path: ^/api/zones$, roles: PUBLIC_ACCESS, methods: [GET] }
+        - { path: ^/api/zones, roles: ROLE_GESTIONNAIRE, methods: [POST, PUT, DELETE] }
+        - { path: ^/api/quartiers$, roles: PUBLIC_ACCESS, methods: [GET] }
+        - { path: ^/api/quartiers, roles: ROLE_GESTIONNAIRE, methods: [POST, PUT, DELETE] }
+
+        # Routes commandes (client authentifié)
+        - { path: ^/api/commandes, roles: ROLE_CLIENT, methods: [POST] }
+        - { path: ^/api/commandes, roles: ROLE_GESTIONNAIRE, methods: [GET, PUT, DELETE] }
+
+        # Routes livraisons (gestionnaire uniquement)
+        - { path: ^/api/livraisons, roles: ROLE_GESTIONNAIRE }
+
+        # Routes livreurs (gestionnaire uniquement)
+        - { path: ^/api/livreurs, roles: ROLE_GESTIONNAIRE }
+
+        # Routes gestionnaires (gestionnaire uniquement)
+        - { path: ^/api/gestionnaires, roles: ROLE_GESTIONNAIRE }
+
+        # Routes clients (lecture gestionnaire, écriture publique pour inscription)
+        - { path: ^/api/clients, roles: ROLE_GESTIONNAIRE, methods: [GET, PUT, DELETE] }
+
+        # Par défaut, toutes les autres routes API nécessitent une authentification
+        - { path: ^/api, roles: IS_AUTHENTICATED_FULLY }
 
 when@test:
     security:
         password_hashers:
-            # By default, password hashers are resource intensive and take time. This is
-            # important to generate secure password hashes. In tests however, secure hashes
-            # are not important, waste resources and increase test times. The following
-            # reduces the work factor to the lowest possible values.
             Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface:
                 algorithm: auto
-                cost: 4 # Lowest possible value for bcrypt
-                time_cost: 3 # Lowest possible value for argon
-                memory_cost: 10 # Lowest possible value for argon
+                cost: 4
+                time_cost: 3
+                memory_cost: 10

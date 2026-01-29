@@ -2,4 +2,26 @@ lexik_jwt_authentication:
     secret_key: '%env(resolve:JWT_SECRET_KEY)%'
     public_key: '%env(resolve:JWT_PUBLIC_KEY)%'
     pass_phrase: '%env(JWT_PASSPHRASE)%'
-    token_ttl: 3600
+    # Durée de vie du token réduite à 30 minutes pour plus de sécurité
+    token_ttl: 1800
+    # Configuration de l'encodage du token
+    encoder:
+        signature_algorithm: RS256
+    # Configuration du token
+    token_extractors:
+        # Extraction depuis le header Authorization
+        authorization_header:
+            enabled: true
+            prefix: Bearer
+            name: Authorization
+        # Extraction depuis un cookie (optionnel, plus sécurisé pour les apps web)
+        cookie:
+            enabled: false
+            name: BEARER
+        # Extraction depuis les paramètres de requête (désactivé pour la sécurité)
+        query_parameter:
+            enabled: false
+            name: bearer
+    # Configuration du set_cookies (optionnel pour httpOnly cookie)
+    set_cookies:
+        BEARER: ~

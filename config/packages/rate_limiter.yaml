@@ -1,0 +1,26 @@
+# Configuration du Rate Limiter pour protéger contre les attaques brute-force
+framework:
+    rate_limiter:
+        # Limiteur pour les tentatives de connexion
+        login_limiter:
+            policy: 'sliding_window'
+            limit: 5
+            interval: '15 minutes'
+
+        # Limiteur pour les créations de compte (anti-spam)
+        registration_limiter:
+            policy: 'sliding_window'
+            limit: 3
+            interval: '1 hour'
+
+        # Limiteur pour les requêtes API générales
+        api_limiter:
+            policy: 'sliding_window'
+            limit: 100
+            interval: '1 minute'
+
+        # Limiteur pour les requêtes sensibles (mot de passe oublié, etc.)
+        sensitive_limiter:
+            policy: 'fixed_window'
+            limit: 3
+            interval: '1 hour'
